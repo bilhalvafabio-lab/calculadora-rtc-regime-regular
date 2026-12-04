@@ -1,10 +1,10 @@
 # Servidor da calculadora (perfil offline). Usado pelo Render e pelo teste do GitHub.
-FROM eclipse-temurin:25-jdk AS build
+FROM maven:3.9-eclipse-temurin-25 AS build
 WORKDIR /app
 COPY . .
-RUN chmod +x mvnw && mkdir -p calculadora/db \
- && ./mvnw -q --batch-mode flyway:migrate -Dflyway.configFiles=./flyway/flyway-pro.conf \
- && ./mvnw -q --batch-mode -DskipTests clean package \
+RUN mkdir -p calculadora/db \
+ && mvn -q --batch-mode flyway:migrate -Dflyway.configFiles=./flyway/flyway-pro.conf \
+ && mvn -q --batch-mode -DskipTests clean package \
  && cp target/*.jar /app/app.jar
 
 FROM eclipse-temurin:25-jre
