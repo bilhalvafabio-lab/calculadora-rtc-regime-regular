@@ -1,0 +1,26 @@
+name: Testar o servidor
+on:
+  workflow_dispatch:
+  push:
+    paths: [Dockerfile]
+jobs:
+  testar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t calc .
+      - name: Ligar e calcular um exemplo
+        run: |
+          docker run -d --name c -m 512m -p 8080:8080 calc
+          for i in $(seq 1 60); do curl -sf http://localhost:8080/api/calculadora/dados-abertos/versao >/dev/null 2>&1 && break; curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/swagger-ui.html | grep -q 200 && break; sleep 3; done
+          echo "== memoria"; docker stats --no-stream c
+          cat > op.json <<'J'
+          {"id":"t1","versao":"1.0.0","dhFatoGerador":"2026-12-10T10:00:00-03:00","municipio":4314902,"uf":"RS",
+           "itens":[{"numero":1,"ncm":"94042100","cst":"000","cClassTrib":"000001","baseCalculo":2000.00,"quantidade":1,"unidade":"UN"},
+                    {"numero":2,"ncm":"10063021","cst":"200","cClassTrib":"200003","baseCalculo":100.00,"quantidade":20,"unidade":"KG"}]}
+          J
+          echo "== 2026"; curl -s -X POST http://localhost:8080/api/calculadora/observabilidade/regime-geral -H 'Content-Type: application/json' -d @op.json | head -c 6000; echo
+          echo "== aliquota uniao 2027"; curl -s "http://localhost:8080/api/calculadora/dados-abertos/aliquota-uniao?data=2027-01-01" | head -c 800; echo
+          echo "== aliquota uf"; curl -s "http://localhost:8080/api/calculadora/dados-abertos/aliquota-uf?codigoUf=43&data=2027-01-01" | head -c 800; echo
+          echo "== aliquota mun"; curl -s "http://localhost:8080/api/calculadora/dados-abertos/aliquota-municipio?codigoMunicipio=4314902&data=2027-01-01" | head -c 800; echo
+          echo "== logs"; docker logs c 2>&1 | tail -15
