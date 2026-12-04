@@ -11,9 +11,9 @@ jobs:
       - run: docker build -t calc .
       - name: Ligar e calcular um exemplo
         run: |
-          docker run -d --name c -m 512m -p 8080:8080 calc
+          docker run -d --name calcteste -m 512m -p 8080:8080 calc
           for i in $(seq 1 60); do curl -sf http://localhost:8080/api/calculadora/dados-abertos/versao >/dev/null 2>&1 && break; curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/swagger-ui.html | grep -q 200 && break; sleep 3; done
-          echo "== memoria"; docker stats --no-stream c
+          echo "== memoria"; docker stats --no-stream calcteste
           cat > op.json <<'J'
           {"id":"t1","versao":"1.0.0","dhFatoGerador":"2026-12-10T10:00:00-03:00","municipio":4314902,"uf":"RS",
            "itens":[{"numero":1,"ncm":"94042100","cst":"000","cClassTrib":"000001","baseCalculo":2000.00,"quantidade":1,"unidade":"UN"},
@@ -23,4 +23,4 @@ jobs:
           echo "== aliquota uniao 2027"; curl -s "http://localhost:8080/api/calculadora/dados-abertos/aliquota-uniao?data=2027-01-01" | head -c 800; echo
           echo "== aliquota uf"; curl -s "http://localhost:8080/api/calculadora/dados-abertos/aliquota-uf?codigoUf=43&data=2027-01-01" | head -c 800; echo
           echo "== aliquota mun"; curl -s "http://localhost:8080/api/calculadora/dados-abertos/aliquota-municipio?codigoMunicipio=4314902&data=2027-01-01" | head -c 800; echo
-          echo "== logs"; docker logs c 2>&1 | tail -15
+          echo "== logs"; docker logs calcteste 2>&1 | tail -15
